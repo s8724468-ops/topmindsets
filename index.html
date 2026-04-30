@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>世界頂級思維 - 62個法則抽籤小卡</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;700&family=Noto+Sans+TC:wght@300;400;500;700&display=swap');
+
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background: radial-gradient(circle at top right, #1e293b, #0f172a);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            margin: 0;
+            color: #f8fafc;
+        }
+
+        .orb {
+            position: absolute;
+            width: 400px;
+            height: 400px;
+            border-radius: 50%;
+            filter: blur(80px);
+            z-index: -1;
+            opacity: 0.3;
+        }
+        .orb-1 { top: -100px; left: -100px; background: #3b82f6; }
+        .orb-2 { bottom: -100px; right: -100px; background: #ef4444; }
+
+        .card-perspective {
+            perspective: 1500px;
+            width: 90%;
+            max-width: 420px;
+            margin-top: -20px; /* 稍微上移平衡視覺 */
+        }
+
+        .thought-card {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(25px);
+            -webkit-backdrop-filter: blur(25px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 3rem;
+            padding: 4rem 2rem;
+            box-shadow: 0 40px 100px -20px rgba(0, 0, 0, 0.6);
+            text-align: center;
+            min-height: 540px; /* 增加高度 */
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+        }
+
+        .serif { font-family: 'Noto Serif TC', serif; }
+
+        .fade-in { animation: fadeIn 0.8s ease-out forwards; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .sound-toggle {
+            position: absolute;
+            top: 1.8rem;
+            right: 1.8rem;
+            cursor: pointer;
+            opacity: 0.35;
+            transition: all 0.3s ease;
+            z-index: 10;
+        }
+        .sound-toggle:hover { opacity: 1; transform: scale(1.1); }
+
+        .category-filter {
+            display: flex;
+            gap: 0.5rem;
+            overflow-x: auto;
+            padding: 0.8rem 0.2rem;
+            margin-bottom: 1.8rem;
+            justify-content: flex-start; /* 手機端方便滑動 */
+            scrollbar-width: none;
+            -webkit-overflow-scrolling: touch;
+        }
+        
+        @media (min-width: 640px) {
+            .category-filter { justify-content: center; }
+        }
+
+        .category-filter::-webkit-scrollbar { display: none; }
+
+        .cat-btn {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 8px 16px;
+            border-radius: 14px;
+            font-size: 12px;
+            color: #94a3b8;
+            white-space: nowrap;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            cursor: pointer;
+        }
+
+        .cat-btn.active {
+            background: rgba(59, 130, 246, 0.3);
+            border-color: rgba(59, 130, 246, 0.5);
+            color: #fff;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.2);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+
+    <div class="card-perspective">
+        <div class="category-filter" id="catFilter">
+            <button onclick="setCategory('全部')" class="cat-btn active">全部</button>
+            <button onclick="setCategory('決策思考')" class="cat-btn">決策思考</button>
+            <button onclick="setCategory('職場效率')" class="cat-btn">職場效率</button>
+            <button onclick="setCategory('人際溝通')" class="cat-btn">人際溝通</button>
+            <button onclick="setCategory('自我成長')" class="cat-btn">自我成長</button>
+        </div>
+
+        <div id="mainCard" class="thought-card">
+            <div onclick="toggleAudio()" class="sound-toggle" id="soundIcon">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"></path><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg>
+            </div>
+
+            <div class="flex flex-col items-center">
+                <div class="text-[10px] tracking-[0.5em] text-blue-400/50 font-bold uppercase mb-12">62 Essential Principles</div>
+                <div id="cardContent" class="fade-in w-full"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const AudioEngine = {
+            ctx: null, isMuted: false,
+            init() { 
+                if (!this.ctx) {
+                    this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+                if (this.ctx.state === 'suspended') this.ctx.resume();
+            },
+            playFlip() {
+                if (this.isMuted) return; this.init();
+                const o = this.ctx.createOscillator(); 
+                const g = this.ctx.createGain();
+                o.type = 'sine';
+                o.frequency.setValueAtTime(330, this.ctx.currentTime); // 頻率稍微降低，較厚實
+                o.frequency.exponentialRampToValueAtTime(110, this.ctx.currentTime + 0.3);
+                g.gain.setValueAtTime(0.05, this.ctx.currentTime); // 調小音量
+                g.gain.linearRampToValueAtTime(0, this.ctx.currentTime + 0.3);
+                o.connect(g); g.connect(this.ctx.destination);
+                o.start(); o.stop(this.ctx.currentTime + 0.3);
+            },
+            playClick() {
+                if (this.isMuted) return; this.init();
+                const o = this.ctx.createOscillator(); 
+                const g = this.ctx.createGain();
+                o.type = 'triangle'; 
+                o.frequency.setValueAtTime(660, this.ctx.currentTime);
+                g.gain.setValueAtTime(0.03, this.ctx.currentTime); // 極小音量
+                g.gain.linearRampToValueAtTime(0, this.ctx.currentTime + 0.08);
+                o.connect(g); g.connect(this.ctx.destination);
+                o.start(); o.stop(this.ctx.currentTime + 0.08);
+            }
+        };
+
+        const laws = [
+            // 決策思考 (15)
+            { category: "決策思考", title: "莫非定律", desc: "如果事情有變壞的可能，不管機率多小，總會發生。", action: "凡事都要有 B 計畫，並對不可控因素保持謙卑。" },
+            { category: "決策思考", title: "奧卡姆剃刀", desc: "如無必要，勿增實體。簡單就是力量。", action: "優先選擇最簡單、假設最少的路徑。" },
+            { category: "決策思考", title: "黃金圈理論", desc: "由內而外思考：Why -> How -> What。", action: "先想清楚「為什麼要做」，再談後續實作。" },
+            { category: "決策思考", title: "羊群效應", desc: "盲目跟從群體，會讓人喪失理智與獨立判斷。", action: "在大眾狂熱或恐慌時，保持冷靜的獨立思考。" },
+            { category: "決策思考", title: "鴕鳥效應", desc: "無視問題並不會讓問題消失，只會延誤時機。", action: "直視困難，在問題擴大前第一時間處理。" },
+            { category: "決策思考", title: "灰犀牛事件", desc: "顯而易見卻被長期忽視的高機率潛在危機。", action: "定期盤點那些「知道有問題但一直沒管」的事情。" },
+            { category: "決策思考", title: "倖存者偏差", desc: "過度關注成功的案例，而忽略了失敗的絕大多數。", action: "分析失敗案例，比學習成功經驗更能看清真相。" },
+            { category: "決策思考", title: "布里丹之驢", desc: "在兩個同等價值的選擇中猶豫不決，最終導致損失。", action: "決策效率有時比決策正確性更重要，先行動再優化。" },
+            { category: "決策思考", title: "黑天鵝效應", desc: "極其罕見、影響巨大、且事後看來具有預測性的事件。", action: "建立冗餘與韌性，確保系統在意外衝擊下不崩潰。" },
+            { category: "決策思考", title: "機率思維", desc: "世界是不確定的，決策應基於勝率而非直覺。", action: "學習用勝算、賠率和期望值來評估每一項投資。" },
+            { category: "決策思考", title: "第一性原理", desc: "剝離表象，回歸事物最本質的真理進行推演。", action: "打破經驗主義，從物理底層邏輯重新思考問題。" },
+            { category: "決策思考", title: "沉沒成本陷阱", desc: "過去的投入不應影響未來的決策判斷。", action: "如果方向錯了，當下立即止損就是最大的獲利。" },
+            { category: "決策思考", title: "卡瑞爾公式", desc: "接受最壞的情況，然後設法改善它。", action: "先問自己：最糟會怎樣？一旦接受，焦慮就消失了。" },
+            { category: "決策思考", title: "冗餘思維", desc: "在關鍵環節留有備份，以應對不可知風險。", action: "重要的數據要備份，重要的承諾要預留寬裕時間。" },
+            { category: "決策思考", title: "博弈論：納許均衡", desc: "所有參與者在對方策略不變下，都達到了最優選擇。", action: "思考競爭對手的反應，尋求多方共贏的動態平衡。" },
+
+            // 職場效率 (15)
+            { category: "職場效率", title: "帕金森定律", desc: "工作總會膨脹到佔滿所有可用的時間。", action: "人為設定更短的截止日期，強迫自己專注。" },
+            { category: "職場效率", title: "二八定律", desc: "80% 的成效來自 20% 的關鍵行動。", action: "每天清晨找出那最重要的兩件事，優先完成。" },
+            { category: "職場效率", title: "破窗效應", desc: "如果不修復小的錯誤，會誘發更多更大的混亂。", action: "對工作中的小瑕疵零容忍，防微杜漸。" },
+            { category: "職場效率", title: "馬太效應", desc: "強者愈強，弱者愈弱，資源自動向頭部靠攏。", action: "在核心技能上追求極致，爭取進入領先序列。" },
+            { category: "職場效率", title: "木桶效應", desc: "決定水位高度的，是那塊最短的木板。", action: "團隊應補齊短板，個人應強化長板並找人互補。" },
+            { category: "職場效率", title: "手錶定律", desc: "當你擁有兩只不同的錶，你反而無法準確知道時間。", action: "一個目標、一個上級、一套準則，避免決策衝突。" },
+            { category: "職場效率", title: "瓦倫達效應", desc: "過度專注於「失敗後的後果」，反而導致失敗。", action: "專注於行動過程，而非最終的結果得失。" },
+            { category: "職場效率", title: "吉德林法則", desc: "把問題清清楚楚寫下來，問題就已經解決了一半。", action: "練習結構化表達，定義清楚問題的邊界。" },
+            { category: "職場效率", title: "霍桑效應", desc: "當人們意識到被關注時，效率會顯著提高。", action: "建立反饋與審核機制，讓進度透明化。" },
+            { category: "職場效率", title: "艾森豪矩陣", desc: "根據「緊急」與「重要」四象限分配時間。", action: "多做「重要但不緊急」的事，避免陷入消防員模式。" },
+            { category: "職場效率", title: "蔡格尼克效應", desc: "未完成的工作會像後台程式一樣持續消耗心智。", action: "善用清單，將未竟之事移出腦袋，釋放頻寬。" },
+            { category: "職場效率", title: "波特定律", desc: "總在最接近成功時，最容易因疏忽而跌倒。", action: "在收尾階段要保持高度警惕，不要提早慶功。" },
+            { category: "職場效率", title: "反作用力法則", desc: "施加壓力越大，反彈力往往也越大。", action: "管理時採用激勵而非單純高壓，推力不如拉力。" },
+            { category: "職場效率", title: "GTD 系統", desc: "將腦中所有瑣事抓取出來，轉化為具體行動。", action: "兩分鐘能做完的事立即處理，其餘按計劃執行。" },
+            { category: "職場效率", title: "番茄鐘工作法", desc: "短時間高專注，定時休息以保持長效專注。", action: "25分鐘全神貫注，5分鐘徹底抽離休息。" },
+
+            // 人際溝通 (15)
+            { category: "人際溝通", title: "漢隆剃刀", desc: "能解釋為愚蠢的，就不要解釋為惡意。", action: "降低心理預設的敵意，能大幅減少溝通摩擦。" },
+            { category: "人際溝通", title: "刺蝟法則", desc: "人與人之間需要保持心理距離，才能溫暖而不受傷。", action: "親而不密，保持界限感是長久相處的基礎。" },
+            { category: "人際溝通", title: "增值法則", desc: "溝通的目的是為對方提供價值，讓其感到被重視。", action: "開口前先想：我這句話能幫到對方或讓他更好受嗎？" },
+            { category: "人際溝通", title: "積極傾聽", desc: "專注理解對方，而非急著準備下一句反擊。", action: "在回應前，先複述一遍對方的觀點確保對齊。" },
+            { category: "人際溝通", title: "螃蟹效應", desc: "底層互踩，最終誰也無法脫離困境。", action: "建立「你好我也好」的互利環境，遠離負能量圈。" },
+            { category: "人際溝通", title: "羅森塔爾效應", desc: "你對他人的期待，會潛移默化地影響對方的行為。", action: "對下屬或夥伴給予積極的正向期待，會有驚喜。" },
+            { category: "人際溝通", title: "南風法則", desc: "溫暖的關懷比嚴酷的批評更能讓人卸下防備。", action: "在溝通中優先使用感性連結，再談理性方案。" },
+            { category: "人際溝通", title: "登門檻效應", desc: "先讓對方答應小請求，對方就更有可能答應大請求。", action: "拆解目標，從對方最難拒絕的小步協作開始。" },
+            { category: "人際溝通", title: "超限效應", desc: "刺激過度、時間過長，會引起心理上的極度反感。", action: "批評或說服要點到為止，不要沒完沒了。" },
+            { category: "人際溝通", title: "互惠原理", desc: "人們傾向於回報給予過他們恩惠的人。", action: "主動先給予價值，人脈資源會自然滾動。" },
+            { category: "人際溝通", title: "喬治定律", desc: "有效的溝通始於對他人觀點的認同與尊重。", action: "先說「是的，我理解」，再說「但是...」。" },
+            { category: "人際溝通", title: "二選一法則", desc: "給予對方兩個具體選項，比開放性提問更容易成交。", action: "「週二還是週四？」而非「你什麼時候有空？」" },
+            { category: "人際溝通", title: "沉默效應", desc: "適度的沉默能給予對方思考空間，並顯示尊重。", action: "問完深度問題後，保持沉默直到對方開口。" },
+            { category: "人際溝通", title: "巴納姆效應", desc: "人們容易相信模糊的人格描述是為自己量身定做的。", action: "在溝通中使用一些共性描述，能快速拉近距離。" },
+            { category: "人際溝通", title: "踢貓效應", desc: "情緒的傳遞是連鎖反應，最終導致最無辜者受害。", action: "在情緒爆發前深呼吸，切斷負面情緒的傳播鏈。" },
+
+            // 自我成長 (17)
+            { category: "自我成長", title: "費曼技巧", desc: "如果你不能教給小孩，說明你還沒有完全理解。", action: "將學到的知識用最簡單直白的語言寫一遍。" },
+            { category: "自我成長", title: "複利效應", desc: "微小進步長期持續，會產生核彈級的驚人力量。", action: "專注於每天進步 1%，而不是一夜爆紅。" },
+            { category: "自我成長", title: "成長型思維", desc: "天賦是起點，努力與學習才能決定終點。", action: "把失敗看作是能力的延伸機會，而非個人能力的否定。" },
+            { category: "自我成長", title: "史華茲論斷", desc: "所有的不幸，都源於對錯誤方向的執著。", action: "定期覆盤，具備適時放棄與轉向的勇氣。" },
+            { category: "自我成長", title: "舒適區 -> 挑戰區", desc: "唯有在不舒適的邊緣，大腦才會真正進化。", action: "每天做一件讓你感到有一點點害怕或困難的事。" },
+            { category: "自我成長", title: "達克效應", desc: "能力越低的人，越容易產生虛幻的自我優越感。", action: "保持終身學習，對未知領域保持敬畏與好奇。" },
+            { category: "自我成長", title: "10000 小時定律", desc: "天才來自於長時間、高強度的刻意練習。", action: "不要只做重複勞動，要在反饋中不斷突破極限。" },
+            { category: "自我成長", title: "自我設限陷阱", desc: "最大的障礙往往不是外部，而是心中的「我不行」。", action: "察覺自己的內在對話，將「我不行」改為「我如何才能」。" },
+            { category: "自我成長", title: "反脆弱思維", desc: "從混亂與隨機性中獲益，而不僅僅是撐過去。", action: "多渠道獲取收益，將風險轉化為進化的養料。" },
+            { category: "自我成長", title: "暗示效應", desc: "潛意識接收的信息，會決定你的生理與行為反應。", action: "早起對鏡子微笑，給自己一個積極的身份設定。" },
+            { category: "自我成長", title: "微習慣法", desc: "設定小到不可思議的目標，讓大腦無法拒絕。", action: "例如每天只做 1 下伏地挺身，重點是「每天」。" },
+            { category: "自我成長", title: "波特定律", desc: "如果大家都一樣，你就沒有競爭優勢。", action: "在熱門領域中尋找差異化，做那個不可替代的人。" },
+            { category: "自我成長", title: "利休法則", desc: "專注於本質，剝離所有多餘的裝飾。", action: "簡約生活與工作，只留下真正心動的人事物。" },
+            { category: "自我成長", title: "皮格馬利翁", desc: "如果你相信自己是優秀的，你就會變得優秀。", action: "持續給予自己正向暗示，模擬成功者的生活狀態。" },
+            { category: "自我成長", title: "能量管理", desc: "時間是有限的，但能量可以透過修復不斷再生。", action: "區分高能量時段做創造性工作，低能量做瑣事。" },
+            { category: "自我成長", title: "自律即自由", desc: "唯有掌握自己的生活，才能擁有真正的自由。", action: "建立規律的作息與運動，減少決策損耗。" },
+            { category: "自我成長", title: "斯多葛學派", desc: "區分你能控制與不能控制的事。", action: "對不能控制的臣服，對能控制的全力以赴。" }
+        ];
+
+        let currentCategory = '全部';
+
+        window.onload = () => refreshLaw();
+
+        function setCategory(cat) {
+            AudioEngine.playClick();
+            currentCategory = cat;
+            document.querySelectorAll('.cat-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.innerText === cat);
+            });
+            refreshLaw();
+        }
+
+        function refreshLaw() {
+            AudioEngine.playFlip();
+            const content = document.getElementById('cardContent');
+            const filtered = currentCategory === '全部' ? laws : laws.filter(l => l.category === currentCategory);
+            const law = filtered[Math.floor(Math.random() * filtered.length)];
+
+            content.style.opacity = "0";
+            setTimeout(() => {
+                content.innerHTML = `
+                    <div class="fade-in">
+                        <h2 class="serif text-3xl font-bold mb-4 text-blue-400 drop-shadow-sm">${law.title}</h2>
+                        <div class="h-0.5 w-12 bg-blue-500/40 mx-auto mb-8"></div>
+                        <p class="text-white text-xl leading-relaxed mb-10 italic px-2">「${law.desc}」</p>
+                        <div class="bg-blue-500/10 border border-blue-500/20 rounded-3xl p-8 text-blue-200 text-base leading-relaxed">
+                            <span class="font-bold text-blue-400 block mb-3 tracking-widest text-[11px] uppercase opacity-80">Action Insight</span>
+                            ${law.action}
+                        </div>
+                    </div>
+                `;
+                content.style.opacity = "1";
+            }, 300);
+        }
+
+        function toggleAudio() {
+            AudioEngine.isMuted = !AudioEngine.isMuted;
+            const icon = document.getElementById('soundIcon');
+            icon.style.opacity = AudioEngine.isMuted ? "0.15" : "0.35";
+            if (!AudioEngine.isMuted) AudioEngine.playClick();
+        }
+    </script>
+</body>
+</html>
